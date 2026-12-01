@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0e7c86" />
+    <meta name="description" content="幼児食・離乳食の作り置き冷凍ストックを、品名・個数・冷凍日・期限の目安で管理できるアプリの無料版。登録15件まで無料で使えます。期限が近い順に並び、使い忘れを防ぎます。" />
+    <link rel="icon" href="data:," />
+    <title>冷凍ストック管理アプリ【無料版】</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f2f6f6;
+        --surface: #ffffff;
+        --surface-2: #e9f1f1;
+        --ink: #1d2b2e;
+        --ink-soft: #54666a;
+        --line: #d8e3e3;
+        --teal: #0e7c86;
+        --teal-dark: #0a5f67;
+        --teal-soft: #e0f2f3;
+        --coral: #d9481f;
+        --coral-soft: #fdeee8;
+        --amber: #b97d0a;
+        --amber-soft: #fdf3d7;
+        --green: #2e7d46;
+        --green-soft: #e5f3e9;
+        --danger: #c22727;
+        --danger-soft: #fdecec;
+        --shadow: 0 1px 2px rgba(20, 50, 55, .06), 0 4px 14px rgba(20, 50, 55, .05);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1719;
+          --surface: #1a2427;
+          --surface-2: #232f33;
+          --ink: #e9f1f1;
+          --ink-soft: #a7babd;
+          --line: #33454a;
+          --teal: #35b6c1;
+          --teal-dark: #5cc6cf;
+          --teal-soft: #17393e;
+          --coral: #ff8a66;
+          --coral-soft: #40241b;
+          --amber: #eec25e;
+          --amber-soft: #3d3316;
+          --green: #7cc793;
+          --green-soft: #1d3226;
+          --danger: #ff8f8f;
+          --danger-soft: #402020;
+          --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.65;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font: inherit; cursor: pointer; }
+      input, select, textarea { font: inherit; color: inherit; }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 128px; }
+
+      /* ---------- header ---------- */
+      .app-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; margin-bottom: 4px; }
+      .app-head h1 {
+        font-family: "M PLUS Rounded 1c", "Noto Sans JP", sans-serif;
+        font-weight: 800; font-size: clamp(26px, 5vw, 34px);
+        margin: 0; letter-spacing: .01em; line-height: 1.25;
+      }
+      .app-head h1 .flake { color: var(--teal); }
+      .today-label { color: var(--ink-soft); font-size: 13.5px; padding-bottom: 6px; }
+      .lead { color: var(--ink-soft); margin: 2px 0 18px; max-width: 40em; }
+
+      /* ---------- stats ---------- */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .stat .num { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 26px; line-height: 1.15; }
+      .stat .lbl { font-size: 12.5px; color: var(--ink-soft); }
+      .stat.is-danger .num { color: var(--danger); }
+      .stat.is-warn .num { color: var(--amber); }
+      @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+      .alert-strip {
+        display: none; align-items: flex-start; gap: 10px;
+        background: var(--danger-soft); border: 1px solid var(--danger);
+        color: var(--ink); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px;
+        font-size: 14px;
+      }
+      .alert-strip.show { display: flex; }
+      .alert-strip strong { color: var(--danger); }
+
+      /* ---------- toolbar ---------- */
+      .toolbar {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 12px; margin-bottom: 16px;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .search-box { flex: 1 1 200px; position: relative; }
+      .search-box input {
+        width: 100%; padding: 8px 12px 8px 36px; border: 1px solid var(--line);
+        border-radius: 10px; background: var(--bg);
+      }
+      .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+      select.sort-sel {
+        padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+      }
+      .btn {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 14px;
+        display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+      }
+      .btn:hover { background: var(--surface-2); }
+      .btn-primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+      .btn-primary:hover { background: var(--teal-dark); border-color: var(--teal-dark); }
+      @media (prefers-color-scheme: dark) { .btn-primary { color: #08272b; } }
+      .btn-danger-ghost { color: var(--danger); border-color: var(--danger); background: transparent; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        border: 1px solid var(--line); background: var(--bg); color: var(--ink-soft);
+        border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700; min-height: 2.25rem;
+      }
+      .chip[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+      @media (prefers-color-scheme: dark) { .chip[aria-pressed="true"] { color: #08272b; } }
+      .toggle-label {
+        display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px;
+        color: var(--ink-soft); padding: 6px 2px; min-height: 2.25rem; cursor: pointer;
+      }
+      .toggle-label input { width: 18px; height: 18px; accent-color: var(--teal); }
+
+      /* ---------- item cards ---------- */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+      @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+      }
+      .card.expired { border-color: var(--danger); }
+      .card.soon { border-color: var(--amber); }
+      .card.out { opacity: .62; }
+      .card-top { display: flex; align-items: flex-start; gap: 8px; }
+      .card-name { font-weight: 700; font-size: 16.5px; line-height: 1.4; flex: 1; overflow-wrap: anywhere; }
+      .cat-badge {
+        flex: none; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; margin-top: 2px;
+      }
+      .cat-主食 { background: #f7e3b8; color: #7a5205; }
+      .cat-主菜 { background: #fbd9cd; color: #8f3210; }
+      .cat-副菜 { background: #d5ecd9; color: #256b38; }
+      .cat-汁物 { background: #cfe7f7; color: #175a82; }
+      .cat-おやつ { background: #f9d7e6; color: #8a2a55; }
+      .cat-食材 { background: #dde3e8; color: #3d4c57; }
+      .cat-その他 { background: var(--surface-2); color: var(--ink-soft); }
+      @media (prefers-color-scheme: dark) {
+        .cat-主食 { background: #4a3a12; color: #f2cd72; }
+        .cat-主菜 { background: #4c2718; color: #ffb08c; }
+        .cat-副菜 { background: #1f4030; color: #93d8a8; }
+        .cat-汁物 { background: #17394f; color: #93cdef; }
+        .cat-おやつ { background: #472236; color: #f3a8c8; }
+        .cat-食材 { background: #2c3840; color: #b9c8d2; }
+      }
+      .card-meta { font-size: 13px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+      .card-memo { font-size: 13.5px; background: var(--bg); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
+      .expiry-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .days-pill { font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+      .days-ok { background: var(--green-soft); color: var(--green); }
+      .days-warn { background: var(--amber-soft); color: var(--amber); }
+      .days-soon { background: var(--coral-soft); color: var(--coral); }
+      .days-expired { background: var(--danger-soft); color: var(--danger); }
+      .days-out { background: var(--surface-2); color: var(--ink-soft); }
+      .expiry-date { font-size: 13px; color: var(--ink-soft); }
+      .card-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+      .stepper { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+      .stepper button {
+        width: 40px; min-height: 2.5rem; border: 0; background: var(--bg); font-size: 18px; font-weight: 700; line-height: 1;
+      }
+      .stepper button:hover { background: var(--surface-2); }
+      .stepper button:disabled { opacity: .35; cursor: default; }
+      .qty-view { min-width: 74px; text-align: center; font-weight: 700; font-size: 15px; padding: 0 4px; }
+      .qty-view small { font-weight: 500; color: var(--ink-soft); }
+      .mini-btn {
+        border: 1px solid var(--line); background: transparent; color: var(--ink-soft);
+        border-radius: 8px; padding: 6px 11px; font-size: 13px; font-weight: 700; min-height: 2.25rem;
+      }
+      .mini-btn:hover { background: var(--surface-2); color: var(--ink); }
+      .mini-btn.del:hover { color: var(--danger); border-color: var(--danger); }
+      .spacer { flex: 1; }
+
+      /* ---------- empty state ---------- */
+      .empty {
+        background: var(--surface); border: 1.5px dashed var(--line); border-radius: var(--radius);
+        padding: 34px 20px; text-align: center;
+      }
+      .empty h2 { font-family: "M PLUS Rounded 1c", sans-serif; font-size: 19px; margin: 0 0 6px; }
+      .empty p { color: var(--ink-soft); margin: 0 auto 16px; max-width: 30em; }
+      .empty .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+      .no-result { text-align: center; color: var(--ink-soft); padding: 26px 10px; display: none; }
+
+      /* ---------- sections ---------- */
+      section.panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 18px 20px; margin-top: 16px;
+      }
+      section.panel h2 {
+        font-family: "M PLUS Rounded 1c", sans-serif; font-size: 18px; margin: 0 0 10px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      section.panel h2 svg { color: var(--teal); flex: none; }
+      section.panel p { margin: 0 0 10px; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 4px; }
+      @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+      .step { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+      .step .n {
+        display: inline-flex; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--teal); color: #fff; font-weight: 800; font-size: 13px;
+        align-items: center; justify-content: center; margin-bottom: 6px;
+      }
+      @media (prefers-color-scheme: dark) { .step .n { color: #08272b; } }
+      .step h3 { margin: 0 0 4px; font-size: 14.5px; }
+      .step p { font-size: 13.5px; color: var(--ink-soft); margin: 0; }
+      table.guide { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 8px; }
+      table.guide th, table.guide td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.guide th { color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+      .backup-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+      .note-small { font-size: 13px; color: var(--ink-soft); }
+      footer { margin-top: 22px; text-align: center; color: var(--ink-soft); font-size: 12.5px; }
+
+      /* ---------- modal ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(10, 25, 28, .55);
+        display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 0;
+      }
+      .overlay.open { display: flex; }
+      .sheet {
+        background: var(--surface); width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto;
+        border-radius: 18px 18px 0 0; padding: 20px 20px 26px;
+      }
+      @media (min-width: 640px) { .overlay { align-items: center; padding: 16px; } .sheet { border-radius: 18px; } }
+      .sheet h2 { font-family: "M PLUS Rounded 1c", sans-serif; font-size: 19px; margin: 0 0 14px; }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+      .field label .req { color: var(--danger); font-weight: 700; }
+      .field input, .field select, .field textarea {
+        width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+      }
+      .field textarea { min-height: 64px; resize: vertical; }
+      .field-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 460px) { .field-2col { grid-template-columns: 1fr; } }
+      .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .preset-row button {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+        font-size: 12.5px; padding: 5px 11px; min-height: 2rem; font-weight: 700; color: var(--ink-soft);
+      }
+      .preset-row button:hover { border-color: var(--teal); color: var(--teal); }
+      .sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
+      .sheet-actions .btn { flex: 1; padding: 11px; }
+      .form-error { display: none; color: var(--danger); font-size: 13.5px; margin-top: 8px; }
+      .form-error.show { display: block; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%) translateY(16px);
+        background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+        font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: .25s; z-index: 80;
+        max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      .confirm-box { max-width: 420px; }
+      .confirm-box p { margin: 0 0 6px; }
+
+      /* ---------- free version ---------- */
+      .free-badge {
+        display: inline-block; vertical-align: middle; margin-left: 8px;
+        background: var(--coral); color: #fff; font-size: 14px; font-weight: 800;
+        border-radius: 999px; padding: 3px 12px; letter-spacing: .06em;
+        font-family: "Noto Sans JP", sans-serif; position: relative; top: -4px;
+      }
+      .limit-note {
+        font-size: 13.5px; color: var(--ink-soft); margin: -4px 0 14px;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+      }
+      .limit-note.is-full { color: var(--coral); font-weight: 700; }
+      .limit-note a { color: var(--teal); font-weight: 700; }
+      .btn:disabled { opacity: .5; cursor: not-allowed; }
+      .btn:disabled:hover { background: var(--surface); }
+      a.btn { text-decoration: none; }
+      .fullonly-tag {
+        display: inline-block; font-size: 11px; font-weight: 800; color: var(--amber);
+        background: var(--amber-soft); border-radius: 999px; padding: 1px 8px; margin-left: 2px;
+      }
+      .upgrade-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+        background: var(--teal-dark); color: #fff;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        display: flex; align-items: center; justify-content: center; gap: 10px 16px; flex-wrap: wrap;
+        box-shadow: 0 -2px 12px rgba(10, 40, 45, .25);
+        font-size: 13.5px; line-height: 1.5; text-align: center;
+      }
+      .upgrade-bar strong { font-weight: 800; }
+      .upgrade-btn {
+        flex: none; background: #fff; color: var(--teal-dark); font-weight: 800; font-size: 14px;
+        border-radius: 999px; padding: 8px 18px; text-decoration: none; min-height: 2.25rem;
+        display: inline-flex; align-items: center;
+      }
+      .upgrade-btn:hover { background: var(--teal-soft); }
+
+      @media print {
+        .toolbar, .card-actions, .no-print, .toast, .overlay, .upgrade-bar, .limit-note { display: none !important; }
+        body { background: #fff; color: #000; }
+        .card, .stat, section.panel { box-shadow: none; border-color: #bbb; break-inside: avoid; }
+        .grid { grid-template-columns: 1fr 1fr; }
+        body.printing-list .wrap { display: none; }
+        body.printing-list #printOverlay {
+          display: block !important; position: static; background: none; padding: 0;
+        }
+        body.printing-list #printOverlay .sheet {
+          box-shadow: none; max-height: none; max-width: none; border-radius: 0; padding: 0;
+        }
+        body.printing-list #printOverlay .sheet-actions,
+        body.printing-list #printOverlay .note-small { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="app-head">
+        <h1><span class="flake" aria-hidden="true">❄</span> 冷凍ストック管理<span class="free-badge">無料版</span></h1>
+        <span class="today-label" id="todayLabel"></span>
+      </header>
+      <p class="lead">幼児食・離乳食の作り置きを、品名・個数・冷凍日・期限の目安で管理します。一覧は期限が近い順。使ったら「−」を押すだけで、在庫と期限がひと目で分かります。こちらは無料版で、登録できるストックは15件までです。</p>
+
+      <div class="stats" role="group" aria-label="在庫の概要">
+        <div class="stat"><div class="num" id="statKinds">0</div><div class="lbl">登録アイテム</div></div>
+        <div class="stat"><div class="num" id="statPacks">0</div><div class="lbl">合計ストック数</div></div>
+        <div class="stat is-warn"><div class="num" id="statSoon">0</div><div class="lbl">期限7日以内</div></div>
+        <div class="stat is-danger"><div class="num" id="statExpired">0</div><div class="lbl">期限切れ</div></div>
+      </div>
+
+      <p class="limit-note" id="limitNote"></p>
+
+      <div class="alert-strip" id="alertStrip" role="alert"></div>
+
+      <div class="toolbar no-print">
+        <div class="toolbar-row">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input type="search" id="searchInput" placeholder="品名・メモで検索" aria-label="品名・メモで検索" />
+          </div>
+          <select class="sort-sel" id="sortSel" aria-label="並び替え">
+            <option value="expiry">期限が近い順</option>
+            <option value="frozen">冷凍日が新しい順</option>
+            <option value="name">品名順</option>
+            <option value="qty">個数が多い順</option>
+          </select>
+          <button class="btn btn-primary" id="addBtn" type="button">＋ ストックを追加</button>
+        </div>
+        <div class="toolbar-row">
+          <div class="chips" id="catChips" role="group" aria-label="カテゴリで絞り込み"></div>
+          <span class="spacer"></span>
+          <label class="toggle-label"><input type="checkbox" id="showOutChk" /> 在庫ゼロも表示</label>
+        </div>
+      </div>
+
+      <main>
+        <div class="empty" id="emptyState">
+          <h2>まだストックが登録されていません</h2>
+          <p>作り置きを冷凍したら、品名と個数を登録しておきましょう。期限が近づいた順に並ぶので、使い忘れを防げます。</p>
+          <div class="row">
+            <button class="btn btn-primary" id="emptyAddBtn" type="button">＋ 最初のストックを追加</button>
+            <button class="btn" id="sampleBtn" type="button">サンプルデータで試す</button>
+          </div>
+        </div>
+        <div class="grid" id="cardGrid"></div>
+        <p class="no-result" id="noResult">条件に合うストックがありません。検索や絞り込みを変えてみてください。</p>
+      </main>
+
+      <section class="panel no-print" aria-labelledby="howtoH">
+        <h2 id="howtoH">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.8.3-.9.8-.9 1.7"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg>
+          使い方
+        </h2>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><h3>冷凍したら登録</h3><p>品名・カテゴリ・個数・冷凍日を入れるだけ。保存期間の目安ボタンを押せば、期限日が自動で入ります。</p></div>
+          <div class="step"><span class="n">2</span><h3>使ったら「−」をタップ</h3><p>1つ使うたびに「−」を押すと個数が減ります。作り足したら「＋」で追加。ゼロになったら「在庫ゼロ」と表示されます。</p></div>
+          <div class="step"><span class="n">3</span><h3>期限が近い順に使う</h3><p>一覧は期限が近い順に並びます。期限切れは赤、7日以内はオレンジで表示されるので、献立を決めるときの目安に。</p></div>
+        </div>
+        <table class="guide" aria-label="カテゴリ別の保存期間の目安">
+          <tr><th>カテゴリ</th><th>冷凍保存の目安</th><th>例</th></tr>
+          <tr><td>主食</td><td>約1か月</td><td>おかゆ、軟飯、うどん、パン</td></tr>
+          <tr><td>主菜</td><td>約2〜3週間</td><td>ハンバーグ、肉団子、魚のほぐし身</td></tr>
+          <tr><td>副菜</td><td>約2〜3週間</td><td>野菜ペースト、煮物、和え物</td></tr>
+          <tr><td>汁物</td><td>約2週間</td><td>スープ、味噌汁、だし</td></tr>
+          <tr><td>おやつ</td><td>約2週間</td><td>おやき、蒸しパン、フルーツペースト</td></tr>
+          <tr><td>食材</td><td>約1か月</td><td>刻み野菜、ひき肉、しらす</td></tr>
+        </table>
+        <p class="note-small" style="margin-top:10px;">※ 保存期間は一般的な目安です。実際の期限は食材の状態・冷凍庫の環境によって変わります。解凍後はその日のうちに使い切り、においや状態を確認してから使ってください。一度解凍したものの再冷凍は避けてください。</p>
+      </section>
+
+      <section class="panel no-print" aria-labelledby="backupH">
+        <h2 id="backupH">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+          データのバックアップ・印刷
+        </h2>
+        <p>登録したデータは、このブラウザの中に自動で保存されます（外部に送信されることはありません）。無料版では、ファイルへの書き出し・読み込み（バックアップ）はご利用いただけません。登録無制限・バックアップ対応の完全版はBOOTHで販売中です。</p>
+        <div class="backup-row">
+          <button class="btn" id="exportJsonBtn" type="button" disabled>書き出し（JSON）<span class="fullonly-tag">完全版のみ</span></button>
+          <button class="btn" id="exportCsvBtn" type="button" disabled>書き出し（CSV）<span class="fullonly-tag">完全版のみ</span></button>
+          <button class="btn" id="importBtn" type="button" disabled>読み込み<span class="fullonly-tag">完全版のみ</span></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+          <a class="btn btn-primary" href="https://musuko-papa-life.booth.pm/items/9214701" target="_blank" rel="noopener">完全版を見る（BOOTH）</a>
+          <button class="btn" id="printBtn" type="button">印刷用リストを表示</button>
+          <span class="spacer"></span>
+          <button class="btn btn-danger-ghost" id="clearBtn" type="button">データを全て削除</button>
+        </div>
+      </section>
+
+      <footer>冷凍ストック管理 無料版 v1.0 ／ 幼児食・離乳食の作り置き管理用</footer>
+    </div>
+
+    <!-- add / edit sheet -->
+    <div class="overlay" id="formOverlay" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+      <div class="sheet">
+        <h2 id="formTitle">ストックを追加</h2>
+        <form id="itemForm" novalidate>
+          <div class="field">
+            <label for="fName">品名 <span class="req">＊</span></label>
+            <input type="text" id="fName" placeholder="例：しらすと野菜のおかゆ" maxlength="60" autocomplete="off" />
+            <div class="preset-row" id="namePresets" aria-label="よく使う品名"></div>
+          </div>
+          <div class="field-2col">
+            <div class="field">
+              <label for="fCat">カテゴリ</label>
+              <select id="fCat"></select>
+            </div>
+            <div class="field">
+              <label for="fPlace">保存場所</label>
+              <select id="fPlace">
+                <option value="冷凍室">冷凍室</option>
+                <option value="冷凍室（ドア側）">冷凍室（ドア側）</option>
+                <option value="冷凍室（下段）">冷凍室（下段）</option>
+                <option value="冷蔵室">冷蔵室</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-2col">
+            <div class="field">
+              <label for="fQty">個数 <span class="req">＊</span></label>
+              <input type="number" id="fQty" min="0" max="999" step="1" inputmode="numeric" value="1" />
+            </div>
+            <div class="field">
+              <label for="fUnit">単位</label>
+              <select id="fUnit">
+                <option value="個">個</option>
+                <option value="食分">食分</option>
+                <option value="パック">パック</option>
+                <option value="袋">袋</option>
+                <option value="本">本</option>
+                <option value="枚">枚</option>
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-2col">
+            <div class="field">
+              <label for="fFrozen">冷凍日 <span class="req">＊</span></label>
+              <input type="date" id="fFrozen" />
+            </div>
+            <div class="field">
+              <label for="fExpiry">期限の目安 <span class="req">＊</span></label>
+              <input type="date" id="fExpiry" />
+            </div>
+          </div>
+          <div class="field">
+            <span style="font-size:13px;font-weight:700;display:block;margin-bottom:2px;">保存期間から期限を自動入力</span>
+            <div class="preset-row" id="periodPresets">
+              <button type="button" data-days="14">2週間</button>
+              <button type="button" data-days="21">3週間</button>
+              <button type="button" data-days="30">1か月</button>
+              <button type="button" data-days="60">2か月</button>
+              <button type="button" data-days="90">3か月</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fMemo">メモ（任意）</label>
+            <textarea id="fMemo" placeholder="例：1食分ずつ小分け、電子レンジ600Wで2分" maxlength="200"></textarea>
+          </div>
+          <p class="form-error" id="formError"></p>
+          <div class="sheet-actions">
+            <button class="btn" id="formCancel" type="button">キャンセル</button>
+            <button class="btn btn-primary" id="formSave" type="submit">保存する</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- confirm sheet -->
+    <div class="overlay" id="confirmOverlay" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="sheet confirm-box">
+        <h2 id="confirmTitle">確認</h2>
+        <p id="confirmMsg"></p>
+        <div class="sheet-actions">
+          <button class="btn" id="confirmCancel" type="button">キャンセル</button>
+          <button class="btn btn-primary" id="confirmOk" type="button" style="background:var(--danger);border-color:var(--danger);color:#fff;">実行する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- print list sheet -->
+    <div class="overlay" id="printOverlay" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+      <div class="sheet" style="max-width:680px;">
+        <h2 id="printTitle">印刷用リスト</h2>
+        <p class="note-small">冷蔵庫の扉に貼る用の一覧です。この画面を開いたまま、ブラウザやスマホの「印刷」から印刷してください。</p>
+        <div id="printList"></div>
+        <div class="sheet-actions">
+          <button class="btn btn-primary" id="printClose" type="button">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- limit notice (free version) -->
+    <div class="overlay" id="limitOverlay" role="alertdialog" aria-modal="true" aria-labelledby="limitTitle">
+      <div class="sheet confirm-box">
+        <h2 id="limitTitle">無料版の上限に達しました</h2>
+        <p>無料版で登録できるストックは<strong>15件まで</strong>です。新しいストックを登録するには、一覧から不要なものを削除してください。</p>
+        <p>登録無制限・バックアップ（書き出し・読み込み）対応の<strong>完全版はBOOTHで販売中（500円）</strong>です。</p>
+        <div class="sheet-actions">
+          <button class="btn" id="limitClose" type="button">閉じる</button>
+          <a class="btn btn-primary" href="https://musuko-papa-life.booth.pm/items/9214701" target="_blank" rel="noopener">完全版を見る</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- upgrade bar (free version) -->
+    <div class="upgrade-bar no-print">
+      <span>登録無制限・バックアップ対応の<strong>完全版はBOOTHで販売中（500円）</strong></span>
+      <a class="upgrade-btn" href="https://musuko-papa-life.booth.pm/items/9214701" target="_blank" rel="noopener">完全版を見る</a>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var CATEGORIES = ["主食", "主菜", "副菜", "汁物", "おやつ", "食材", "その他"];
+        var NAME_PRESETS = ["おかゆ", "軟飯", "うどん", "ハンバーグ", "肉団子", "野菜ペースト", "スープ", "おやき", "蒸しパン", "刻み野菜ミックス", "ひき肉", "しらす"];
+        var DEFAULT_PERIOD = { "主食": 30, "主菜": 21, "副菜": 21, "汁物": 14, "おやつ": 14, "食材": 30, "その他": 30 };
+
+        /* free version: registration limit + dedicated storage key (separate from the paid version) */
+        var LIMIT = 15;
+        var STORE_KEY = "freezer-stock-free-v1";
+
+        var items = [];          // {id, name, cat, qty, unit, frozen, expiry, place, memo}
+        var filterCat = "すべて";
+        var editingId = null;
+        var confirmAction = null;
+        var uidCounter = 0;
+
+        function uid() { uidCounter += 1; return "it" + Date.now().toString(36) + uidCounter; }
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function toISODate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function todayMidnight() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+        function parseDate(iso) { var p = String(iso || "").split("-"); if (p.length !== 3) return null; var d = new Date(+p[0], +p[1] - 1, +p[2]); return isNaN(d.getTime()) ? null : d; }
+        function daysLeft(expiryIso) { var e = parseDate(expiryIso); if (!e) return null; return Math.round((e - todayMidnight()) / 86400000); }
+        function addDays(iso, days) { var d = parseDate(iso) || new Date(); d.setDate(d.getDate() + days); return toISODate(d); }
+        function fmtDate(iso) { var d = parseDate(iso); if (!d) return "—"; return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        var $ = function (id) { return document.getElementById(id); };
+        var grid = $("cardGrid"), emptyState = $("emptyState"), noResult = $("noResult");
+
+        /* ---------- persistence (this browser only, nothing is sent anywhere) ---------- */
+        function saveItems() {
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(items)); } catch (e) { /* storage unavailable */ }
+        }
+        function loadItems() {
+          var arr = null;
+          try {
+            var raw = localStorage.getItem(STORE_KEY);
+            if (raw) arr = JSON.parse(raw);
+          } catch (e) { arr = null; }
+          if (!Array.isArray(arr)) return;
+          items = arr.filter(function (x) { return x && typeof x.name === "string" && x.name.trim(); }).map(function (x) {
+            return {
+              id: typeof x.id === "string" && x.id ? x.id : uid(),
+              name: String(x.name).slice(0, 60),
+              cat: CATEGORIES.indexOf(x.cat) >= 0 ? x.cat : "その他",
+              qty: Math.max(0, parseInt(x.qty, 10) || 0),
+              unit: typeof x.unit === "string" && x.unit ? x.unit.slice(0, 8) : "個",
+              frozen: parseDate(x.frozen) ? x.frozen : toISODate(new Date()),
+              expiry: parseDate(x.expiry) ? x.expiry : addDays(toISODate(new Date()), 30),
+              place: typeof x.place === "string" ? x.place.slice(0, 20) : "冷凍室",
+              memo: typeof x.memo === "string" ? x.memo.slice(0, 200) : ""
+            };
+          });
+        }
+
+        /* ---------- free-version limit notice ---------- */
+        function showLimit() { $("limitOverlay").classList.add("open"); }
+        function hideLimit() { $("limitOverlay").classList.remove("open"); }
+        $("limitClose").addEventListener("click", hideLimit);
+        $("limitOverlay").addEventListener("click", function (e) { if (e.target === this) hideLimit(); });
+
+        /* ---------- toast ---------- */
+        var toastTimer = null;
+        function toast(msg) {
+          var t = $("toast"); t.textContent = msg; t.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+        }
+
+        /* ---------- confirm ---------- */
+        function askConfirm(title, msg, okLabel, action) {
+          $("confirmTitle").textContent = title;
+          $("confirmMsg").textContent = msg;
+          $("confirmOk").textContent = okLabel;
+          confirmAction = action;
+          $("confirmOverlay").classList.add("open");
+        }
+        $("confirmCancel").addEventListener("click", function () { $("confirmOverlay").classList.remove("open"); confirmAction = null; });
+        $("confirmOk").addEventListener("click", function () {
+          $("confirmOverlay").classList.remove("open");
+          if (confirmAction) { var a = confirmAction; confirmAction = null; a(); }
+        });
+
+        /* ---------- render ---------- */
+        function statusOf(it) {
+          if (it.qty <= 0) return { key: "out", pill: "在庫ゼロ", cls: "days-out" };
+          var d = daysLeft(it.expiry);
+          if (d === null) return { key: "ok", pill: "期限未設定", cls: "days-ok" };
+          if (d < 0) return { key: "expired", pill: "期限切れ " + Math.abs(d) + "日", cls: "days-expired" };
+          if (d === 0) return { key: "soon", pill: "今日まで", cls: "days-soon" };
+          if (d <= 7) return { key: "soon", pill: "あと " + d + " 日", cls: "days-soon" };
+          if (d <= 14) return { key: "warn", pill: "あと " + d + " 日", cls: "days-warn" };
+          return { key: "ok", pill: "あと " + d + " 日", cls: "days-ok" };
+        }
+
+        function visibleItems() {
+          var q = $("searchInput").value.trim().toLowerCase();
+          var showOut = $("showOutChk").checked;
+          var sort = $("sortSel").value;
+          var list = items.filter(function (it) {
+            if (filterCat !== "すべて" && it.cat !== filterCat) return false;
+            if (!showOut && it.qty <= 0) return false;
+            if (q && (it.name + " " + (it.memo || "") + " " + it.cat).toLowerCase().indexOf(q) === -1) return false;
+            return true;
+          });
+          list.sort(function (a, b) {
+            var ao = a.qty <= 0 ? 1 : 0, bo = b.qty <= 0 ? 1 : 0;
+            if (ao !== bo) return ao - bo;
+            if (sort === "name") return a.name.localeCompare(b.name, "ja");
+            if (sort === "qty") return b.qty - a.qty;
+            if (sort === "frozen") return String(b.frozen).localeCompare(String(a.frozen));
+            return String(a.expiry).localeCompare(String(b.expiry)); // expiry
+          });
+          return list;
+        }
+
+        function render() {
+          /* stats */
+          var kinds = items.length;
+          var packs = items.reduce(function (s, it) { return s + Math.max(0, it.qty); }, 0);
+          var soon = 0, expired = 0;
+          items.forEach(function (it) {
+            if (it.qty <= 0) return;
+            var d = daysLeft(it.expiry);
+            if (d === null) return;
+            if (d < 0) expired += 1; else if (d <= 7) soon += 1;
+          });
+          $("statKinds").textContent = kinds;
+          $("statPacks").textContent = packs;
+          $("statSoon").textContent = soon;
+          $("statExpired").textContent = expired;
+
+          /* free-version limit note */
+          var note = $("limitNote");
+          if (kinds >= LIMIT) {
+            note.classList.add("is-full");
+            note.innerHTML = "<span>無料版の上限（" + LIMIT + "件）に達しています。これ以上は登録できません。</span>" +
+              "<a href='https://musuko-papa-life.booth.pm/items/9214701' target='_blank' rel='noopener'>登録無制限の完全版を見る（BOOTH・500円）</a>";
+          } else {
+            note.classList.remove("is-full");
+            note.innerHTML = "<span>無料版：あと " + (LIMIT - kinds) + " 件登録できます（上限 " + LIMIT + " 件）</span>";
+          }
+
+          /* alert strip */
+          var strip = $("alertStrip");
+          if (expired > 0 || soon > 0) {
+            var names = items.filter(function (it) {
+              if (it.qty <= 0) return false;
+              var d = daysLeft(it.expiry); return d !== null && d <= 7;
+            }).sort(function (a, b) { return String(a.expiry).localeCompare(String(b.expiry)); })
+              .slice(0, 3).map(function (it) { return it.name; });
+            strip.innerHTML = "<span aria-hidden='true'>⚠</span><span>" +
+              (expired > 0 ? "<strong>期限切れが " + expired + " 件</strong>あります。" : "") +
+              (soon > 0 ? "期限7日以内が <strong>" + soon + " 件</strong>あります。" : "") +
+              (names.length ? " 優先的に使いましょう：" + esc(names.join("、")) : "") + "</span>";
+            strip.classList.add("show");
+          } else {
+            strip.classList.remove("show"); strip.innerHTML = "";
+          }
+
+          /* list */
+          emptyState.style.display = items.length === 0 ? "block" : "none";
+          var list = visibleItems();
+          noResult.style.display = (items.length > 0 && list.length === 0) ? "block" : "none";
+          grid.innerHTML = list.map(function (it) {
+            var st = statusOf(it);
+            var cardCls = "card" + (st.key === "expired" ? " expired" : st.key === "soon" || st.key === "warn" ? " soon" : "") + (it.qty <= 0 ? " out" : "");
+            var memo = it.memo ? "<div class='card-memo'>" + esc(it.memo) + "</div>" : "";
+            var place = it.place ? "<span>場所：" + esc(it.place) + "</span>" : "";
+            return "<article class='" + cardCls + "' data-id='" + it.id + "'>" +
+              "<div class='card-top'><div class='card-name'>" + esc(it.name) + "</div>" +
+              "<span class='cat-badge cat-" + esc(it.cat) + "'>" + esc(it.cat) + "</span></div>" +
+              "<div class='expiry-row'><span class='days-pill " + st.cls + "'>" + esc(st.pill) + "</span>" +
+              "<span class='expiry-date'>期限の目安：" + fmtDate(it.expiry) + "</span></div>" +
+              "<div class='card-meta'><span>冷凍日：" + fmtDate(it.frozen) + "</span>" + place + "</div>" +
+              memo +
+              "<div class='card-actions'>" +
+                "<div class='stepper' role='group' aria-label='個数の変更'>" +
+                  "<button type='button' data-act='dec' aria-label='1つ使う'" + (it.qty <= 0 ? " disabled" : "") + ">−</button>" +
+                  "<span class='qty-view'>" + it.qty + " <small>" + esc(it.unit) + "</small></span>" +
+                  "<button type='button' data-act='inc' aria-label='1つ追加'>＋</button>" +
+                "</div>" +
+                "<span class='spacer'></span>" +
+                "<button type='button' class='mini-btn' data-act='dup'>複製</button>" +
+                "<button type='button' class='mini-btn' data-act='edit'>編集</button>" +
+                "<button type='button' class='mini-btn del' data-act='del'>削除</button>" +
+              "</div></article>";
+          }).join("");
+
+          saveItems();
+        }
+
+        grid.addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-act]");
+          if (!btn || btn.disabled) return;
+          var card = e.target.closest("[data-id]");
+          if (!card) return;
+          var it = items.find(function (x) { return x.id === card.getAttribute("data-id"); });
+          if (!it) return;
+          var act = btn.getAttribute("data-act");
+          if (act === "inc") { it.qty += 1; render(); }
+          else if (act === "dec") {
+            it.qty = Math.max(0, it.qty - 1);
+            render();
+            if (it.qty === 0) toast("「" + it.name + "」を使い切りました");
+          } else if (act === "edit") { openForm(it); }
+          else if (act === "dup") {
+            if (items.length >= LIMIT) { showLimit(); return; }
+            var copy = JSON.parse(JSON.stringify(it));
+            copy.id = uid(); items.push(copy); render();
+            toast("「" + it.name + "」を複製しました");
+          } else if (act === "del") {
+            askConfirm("削除しますか", "「" + it.name + "」を一覧から削除します。この操作は元に戻せません。", "削除する", function () {
+              items = items.filter(function (x) { return x.id !== it.id; });
+              render(); toast("削除しました");
+            });
+          }
+        });
+
+        /* ---------- filters ---------- */
+        function buildChips() {
+          var cats = ["すべて"].concat(CATEGORIES);
+          $("catChips").innerHTML = cats.map(function (c) {
+            return "<button type='button' class='chip' data-cat='" + esc(c) + "' aria-pressed='" + (c === filterCat) + "'>" + esc(c) + "</button>";
+          }).join("");
+        }
+        $("catChips").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-cat]"); if (!b) return;
+          filterCat = b.getAttribute("data-cat"); buildChips(); render();
+        });
+        $("searchInput").addEventListener("input", render);
+        $("sortSel").addEventListener("change", render);
+        $("showOutChk").addEventListener("change", render);
+
+        /* ---------- form ---------- */
+        function buildFormOptions() {
+          $("fCat").innerHTML = CATEGORIES.map(function (c) { return "<option value='" + esc(c) + "'>" + esc(c) + "</option>"; }).join("");
+          $("namePresets").innerHTML = NAME_PRESETS.map(function (n) {
+            return "<button type='button' data-name='" + esc(n) + "'>" + esc(n) + "</button>";
+          }).join("");
+        }
+        function openForm(it) {
+          if (!it && items.length >= LIMIT) { showLimit(); return; }
+          editingId = it ? it.id : null;
+          $("formTitle").textContent = it ? "ストックを編集" : "ストックを追加";
+          $("formError").classList.remove("show");
+          $("fName").value = it ? it.name : "";
+          $("fCat").value = it ? it.cat : "主食";
+          $("fPlace").value = it ? (it.place || "冷凍室") : "冷凍室";
+          $("fQty").value = it ? it.qty : 6;
+          $("fUnit").value = it ? it.unit : "食分";
+          var today = toISODate(new Date());
+          $("fFrozen").value = it ? it.frozen : today;
+          $("fExpiry").value = it ? it.expiry : addDays(today, DEFAULT_PERIOD[$("fCat").value] || 30);
+          $("fMemo").value = it ? (it.memo || "") : "";
+          $("formOverlay").classList.add("open");
+          setTimeout(function () { $("fName").focus(); }, 60);
+        }
+        function closeForm() { $("formOverlay").classList.remove("open"); editingId = null; }
+
+        $("fCat").addEventListener("change", function () {
+          if (!editingId) $("fExpiry").value = addDays($("fFrozen").value || toISODate(new Date()), DEFAULT_PERIOD[$("fCat").value] || 30);
+        });
+        $("fFrozen").addEventListener("change", function () {
+          if (!editingId) $("fExpiry").value = addDays($("fFrozen").value || toISODate(new Date()), DEFAULT_PERIOD[$("fCat").value] || 30);
+        });
+        $("periodPresets").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-days]"); if (!b) return;
+          $("fExpiry").value = addDays($("fFrozen").value || toISODate(new Date()), parseInt(b.getAttribute("data-days"), 10));
+        });
+        $("namePresets").addEventListener("click", function (e) {
+          var b = e.target.closest("button[data-name]"); if (!b) return;
+          var cur = $("fName").value.trim();
+          $("fName").value = cur ? cur : b.getAttribute("data-name");
+          $("fName").focus();
+        });
+        $("formCancel").addEventListener("click", closeForm);
+        $("formOverlay").addEventListener("click", function (e) { if (e.target === this) closeForm(); });
+
+        $("itemForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = $("fName").value.trim();
+          var qty = parseInt($("fQty").value, 10);
+          var frozen = $("fFrozen").value, expiry = $("fExpiry").value;
+          var err = "";
+          if (!name) err = "品名を入力してください。";
+          else if (isNaN(qty) || qty < 0) err = "個数は0以上の数字で入力してください。";
+          else if (!frozen) err = "冷凍日を入力してください。";
+          else if (!expiry) err = "期限の目安を入力してください。";
+          else if (expiry < frozen) err = "期限の目安は冷凍日より後の日付にしてください。";
+          if (err) { var fe = $("formError"); fe.textContent = err; fe.classList.add("show"); return; }
+          var data = {
+            name: name, cat: $("fCat").value, place: $("fPlace").value,
+            qty: qty, unit: $("fUnit").value, frozen: frozen, expiry: expiry,
+            memo: $("fMemo").value.trim()
+          };
+          if (editingId) {
+            var target = items.find(function (x) { return x.id === editingId; });
+            if (target) Object.assign(target, data);
+            toast("「" + name + "」を更新しました");
+          } else {
+            if (items.length >= LIMIT) { closeForm(); showLimit(); return; }
+            data.id = uid(); items.push(data);
+            toast("「" + name + "」を追加しました");
+          }
+          closeForm(); render();
+        });
+
+        $("addBtn").addEventListener("click", function () { openForm(null); });
+        $("emptyAddBtn").addEventListener("click", function () { openForm(null); });
+
+        /* ---------- sample data (generic demo items, dates relative to today) ---------- */
+        $("sampleBtn").addEventListener("click", function () {
+          var t = toISODate(new Date());
+          var rows = [
+            ["しらすと野菜のおかゆ", "主食", 6, "食分", -12, 18, "1食分ずつ小分け"],
+            ["鮭フレークごはん", "主食", 4, "食分", -20, 10, ""],
+            ["鶏ひき肉と野菜のハンバーグ", "主菜", 8, "個", -9, 12, "電子レンジ600Wで約2分"],
+            ["かぼちゃと玉ねぎのペースト", "副菜", 5, "パック", -16, 5, ""],
+            ["野菜たっぷりスープ", "汁物", 3, "食分", -11, 3, "解凍後はその日のうちに"],
+            ["バナナおやき", "おやつ", 6, "枚", -18, -2, "期限切れの表示例です"],
+            ["冷凍ブロッコリー（刻み）", "食材", 2, "袋", -25, 35, ""],
+            ["豆腐ハンバーグ", "主菜", 0, "個", -30, 20, "在庫ゼロの表示例です"]
+          ];
+          items = rows.map(function (r) {
+            return { id: uid(), name: r[0], cat: r[1], qty: r[2], unit: r[3], frozen: addDays(t, r[4]), expiry: addDays(t, r[5]), place: "冷凍室", memo: r[6] };
+          });
+          render();
+          toast("サンプルデータを表示しました");
+        });
+
+        /* ---------- export / import / print ---------- */
+        function download(filename, text, mime) {
+          var blob = new Blob([text], { type: mime });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+        }
+        function stamp() { return toISODate(new Date()); }
+        $("exportJsonBtn").addEventListener("click", function () {
+          if (!items.length) { toast("書き出すデータがありません"); return; }
+          download("freezer-stock-" + stamp() + ".json",
+            JSON.stringify({ app: "freezer-stock", version: 1, exportedAt: new Date().toISOString(), items: items }, null, 2),
+            "application/json");
+          toast("JSONファイルを書き出しました");
+        });
+        $("exportCsvBtn").addEventListener("click", function () {
+          if (!items.length) { toast("書き出すデータがありません"); return; }
+          function cell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+          var lines = [["品名", "カテゴリ", "個数", "単位", "冷凍日", "期限の目安", "保存場所", "メモ"].join(",")];
+          items.forEach(function (it) {
+            lines.push([it.name, it.cat, it.qty, it.unit, it.frozen, it.expiry, it.place || "", it.memo || ""].map(cell).join(","));
+          });
+          download("freezer-stock-" + stamp() + ".csv", "﻿" + lines.join("\r\n"), "text/csv");
+          toast("CSVファイルを書き出しました");
+        });
+        $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+        $("importFile").addEventListener("change", function () {
+          var file = this.files && this.files[0];
+          this.value = "";
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var parsed = JSON.parse(String(reader.result || ""));
+              var arr = Array.isArray(parsed) ? parsed : parsed.items;
+              if (!Array.isArray(arr)) throw new Error("format");
+              var cleaned = arr.filter(function (x) { return x && typeof x.name === "string" && x.name.trim(); }).map(function (x) {
+                return {
+                  id: uid(),
+                  name: String(x.name).slice(0, 60),
+                  cat: CATEGORIES.indexOf(x.cat) >= 0 ? x.cat : "その他",
+                  qty: Math.max(0, parseInt(x.qty, 10) || 0),
+                  unit: typeof x.unit === "string" && x.unit ? x.unit.slice(0, 8) : "個",
+                  frozen: parseDate(x.frozen) ? x.frozen : toISODate(new Date()),
+                  expiry: parseDate(x.expiry) ? x.expiry : addDays(toISODate(new Date()), 30),
+                  place: typeof x.place === "string" ? x.place.slice(0, 20) : "冷凍室",
+                  memo: typeof x.memo === "string" ? x.memo.slice(0, 200) : ""
+                };
+              });
+              if (!cleaned.length) throw new Error("empty");
+              askConfirm("データを読み込みますか", "現在の " + items.length + " 件を、読み込む " + cleaned.length + " 件に置き換えます。", "読み込む", function () {
+                items = cleaned; render(); toast(cleaned.length + " 件を読み込みました");
+              });
+            } catch (err) {
+              toast("読み込めませんでした。書き出したJSONファイルを選んでください");
+            }
+          };
+          reader.readAsText(file);
+        });
+        $("printBtn").addEventListener("click", function () {
+          if (!items.length) { toast("表示するデータがありません"); return; }
+          var sorted = items.slice().sort(function (a, b) {
+            var ao = a.qty <= 0 ? 1 : 0, bo = b.qty <= 0 ? 1 : 0;
+            if (ao !== bo) return ao - bo;
+            return String(a.expiry).localeCompare(String(b.expiry));
+          });
+          var rows = sorted.map(function (it) {
+            var st = statusOf(it);
+            return "<tr><td>" + esc(it.name) + "</td><td>" + esc(it.cat) + "</td><td>" + it.qty + " " + esc(it.unit) + "</td><td>" + fmtDate(it.expiry) + "（" + esc(st.pill) + "）</td></tr>";
+          }).join("");
+          $("printList").innerHTML = "<table class='guide'><tr><th>品名</th><th>カテゴリ</th><th>個数</th><th>期限の目安</th></tr>" + rows + "</table>";
+          $("printOverlay").classList.add("open");
+          document.body.classList.add("printing-list");
+        });
+        $("printClose").addEventListener("click", function () { $("printOverlay").classList.remove("open"); document.body.classList.remove("printing-list"); });
+        $("printOverlay").addEventListener("click", function (e) { if (e.target === this) { this.classList.remove("open"); document.body.classList.remove("printing-list"); } });
+        $("clearBtn").addEventListener("click", function () {
+          if (!items.length) { toast("削除するデータがありません"); return; }
+          askConfirm("データを全て削除しますか", "登録した " + items.length + " 件を全て削除します。無料版にはバックアップ機能がないため、この操作は元に戻せません。", "全て削除", function () {
+            items = []; render(); toast("全てのデータを削除しました");
+          });
+        });
+
+        /* ---------- init ---------- */
+        var now = new Date();
+        var week = ["日", "月", "火", "水", "木", "金", "土"][now.getDay()];
+        $("todayLabel").textContent = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日（" + week + "）時点の在庫";
+        buildChips();
+        buildFormOptions();
+        loadItems();
+        render();
+      })();
+    </script>
+  </body>
+</html>
